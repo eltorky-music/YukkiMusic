@@ -82,6 +82,30 @@ func GetPlatform(name state.PlatformName) (state.Platform, bool) {
 	return p, ok
 }
 
+// Streamer is implemented by platforms that can hand out a directly
+// streamable URL for a track, skipping the full-file download.
+type Streamer interface {
+	StreamURL(track *state.Track) (string, error)
+}
+
+// StreamURL resolves a directly streamable URL for the track when a platform
+// supports it.
+func StreamURL(track *state.Track) (string, bool) {
+	for _, p := range ordered() {
+		if !p.CanDownload(track.Source) {
+			continue
+		}
+		s, ok := p.(Streamer)
+		if !ok {
+			continue
+		}
+		if u, err := s.StreamURL(track); err == nil && u != "" {
+			return u, true
+		}
+	}
+	return "", false
+}
+
 func ordered() []state.Platform {
 	global.mu.RLock()
 	defer global.mu.RUnlock()

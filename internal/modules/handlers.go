@@ -19,6 +19,7 @@ package modules
 
 import (
 	"context"
+	"strings"
 
 	td "github.com/AshokShau/gotdbot"
 	"github.com/AshokShau/gotdbot/filters/callbackquery"
@@ -73,9 +74,57 @@ func Init(bot *td.Client, assistants *core.ClientManager) {
 	bot.OnCommand("sh", WithBlacklistMessage(shellHandler)).AddAliases("bash", "shell")
 	bot.OnCommand("json", WithBlacklistMessage(jsonHandle))
 	bot.OnCommand("log", WithBlacklistMessage(logsHandler)).AddAliases("logs")
-	bot.OnCommand("skip", WithBlacklistMessage(skipHandler))
+	bot.OnCommand("skip", WithBlacklistMessage(skipHandler)).AddAliases("تخطي", "سكب")
+	bot.OnCommand("song", WithBlacklistMessage(songHandler)).AddAliases("تحميل", "تنزيل")
+	bot.OnCommand("whisper", WithBlacklistMessage(whisperHandler)).AddAliases("همسة")
+	bot.OnCommand("tagall", WithBlacklistMessage(tagAllHandler)).AddAliases("تاك")
 	bot.OnCommand("cskip", WithBlacklistMessage(cskipHandler))
-	bot.OnCommand("play", WithBlacklistMessage(playHandler))
+	bot.OnCommand("play", WithBlacklistMessage(playHandler)).AddAliases("شغل", "تشغيل")
+	// Arabic commands without a slash: first word "شغل"/"تشغيل" plays,
+	// "تخطي"/"سكب" skips.
+	bot.OnUpdate(func(c *td.Client, u td.Update) error {
+		m, err := c.GetUpdateMessage(u)
+		if err != nil || m == nil {
+			return nil
+		}
+		first, _, _ := strings.Cut(strings.TrimSpace(m.GetText()), " ")
+		switch first {
+		case "تخطي", "سكب":
+			return WithBlacklistMessage(skipHandler)(c, m)
+		case "إيقاف", "وقف":
+			return WithBlacklistMessage(stopHandler)(c, m)
+		case "تحميل", "تنزيل":
+			return WithBlacklistMessage(songHandler)(c, m)
+		case "تاك":
+			return WithBlacklistMessage(tagAllHandler)(c, m)
+		case "همسة", "همسه":
+			return WithBlacklistMessage(whisperHandler)(c, m)
+		}
+		switch strings.TrimSpace(m.GetText()) {
+		case "المطور", "مطور", "المالك":
+			return WithBlacklistMessage(devHandler)(c, m)
+		}
+		return WithBlacklistMessage(playHandler)(c, m)
+	}, func(u td.Update) bool {
+		nm, ok := u.(*td.UpdateNewMessage)
+		if !ok || nm.Message == nil {
+			return false
+		}
+		text := strings.TrimSpace(nm.Message.GetText())
+		if text == "" || strings.HasPrefix(text, "/") {
+			return false
+		}
+		switch text {
+		case "المطور", "مطور", "المالك":
+			return true
+		}
+		first, _, _ := strings.Cut(text, " ")
+		switch first {
+		case "شغل", "تشغيل", "تخطي", "سكب", "إيقاف", "وقف", "تحميل", "تنزيل", "تاك", "همسة", "همسه":
+			return true
+		}
+		return false
+	})
 	bot.OnCommand("fplay", WithBlacklistMessage(fplayHandler)).AddAliases("playforce")
 	bot.OnCommand("cfplay", WithBlacklistMessage(cfplayHandler)).AddAliases("fcplay", "cforceplay", "cplayforce")
 	bot.OnCommand("vplay", WithBlacklistMessage(vplayHandler))
@@ -83,7 +132,7 @@ func Init(bot *td.Client, assistants *core.ClientManager) {
 	bot.OnCommand("vcplay", WithBlacklistMessage(vcplayHandler)).AddAliases("cvplay")
 	bot.OnCommand("fvcplay", WithBlacklistMessage(fvcplayHandler)).AddAliases("vcplayforce")
 	bot.OnCommand("cplay", WithBlacklistMessage(cplayHandler))
-	bot.OnCommand("end", WithBlacklistMessage(stopHandler)).AddAliases("stop")
+	bot.OnCommand("end", WithBlacklistMessage(stopHandler)).AddAliases("stop", "إيقاف", "وقف")
 	bot.OnCommand("cstop", WithBlacklistMessage(cstopHandler)).AddAliases("cend")
 	bot.OnCommand("nothumb", WithBlacklistMessage(nothumbHandler)).AddAliases("nothumbs")
 	bot.OnCommand("channelplay", WithBlacklistMessage(setCPlayHandler)).AddAliases("setcplay")
@@ -139,6 +188,7 @@ func Init(bot *td.Client, assistants *core.ClientManager) {
 
 	bot.OnUpdateNewCallbackQuery(WithBlacklistCallback(cancelHandler), callbackquery.Equal("cancel"))
 	bot.OnUpdateNewCallbackQuery(WithBlacklistCallback(closeHandler), callbackquery.Equal("close"))
+	bot.OnUpdateNewCallbackQuery(WithBlacklistCallback(whisperCallback), callbackquery.Prefix("w:"))
 	bot.OnUpdateNewCallbackQuery(WithBlacklistCallback(roomHandle), callbackquery.Regex("^room:-?\\d+:\\w+$"))
 	bot.OnUpdateNewCallbackQuery(WithBlacklistCallback(queueDeleteHandler), callbackquery.Regex("^qdel:-?\\d+:[^:]+:\\d+$"))
 	bot.OnUpdateNewCallbackQuery(WithBlacklistCallback(queueMoreHandler), callbackquery.Regex("^qmore:-?\\d+$"))

@@ -454,6 +454,15 @@ func (p *playReq) download(t *state.Track) (string, error) {
 		p.status = msg
 	}
 
+	if u, ok := platforms.StreamURL(t); ok {
+		utils.Log.Infof("Streaming track %s (%s)", t.ID, t.Source)
+		return u, nil
+	}
+
+	if t.Duration > 900 {
+		p.show(F(p.chatID, "play_long_track_notice", locales.Arg{"duration": utils.FormatDuration(t.Duration)}))
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	beginDownload(p.chatID, cancel, p.status)
 	defer finishDownload(p.chatID)

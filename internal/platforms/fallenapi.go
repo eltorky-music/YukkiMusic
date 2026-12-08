@@ -188,6 +188,68 @@ func (f *FallenApiPlatform) Download(
 	return path, nil
 }
 
+// maxStreamFileSize is the Bot API file download cap (20MB); bigger files
+// fall back to a full TDLib download.
+const maxStreamFileSize = 20 << 20
+
+// StreamURL resolves the track to a directly streamable HTTPS URL, so
+// playback can start without downloading the whole file first. It returns an
+// error when streaming is not possible; the caller then falls back to
+// Download.
+func (f *FallenApiPlatform) StreamURL(track *state.Track) (string, error) {
+	if config.FallenAPIURL == "" || config.FallenAPIKey == "" {
+		return "", errors.New("FALLEN_API_KEY not configured")
+	}
+
+	dlURL, err := f.getDownloadURL(context.Background(), track.URL)
+	if err != nil {
+		return "", err
+	}
+	if dlURL == "" {
+		return "", errors.New("empty download URL")
+	}
+
+	// A direct CDN link streams as-is.
+	if !telegramDLRegex.MatchString(dlURL) {
+		return dlURL, nil
+	}
+
+	// A t.me CDN message resolves through the Bot API file server, which
+	// streams over plain HTTP(S).
+	info, err := core.Bot.GetMessageLinkInfo(dlURL)
+	if err != nil || info == nil || info.Message == nil {
+		return "", fmt.Errorf("failed to resolve Telegram message: %v", err)
+	}
+	if file := info.Message.GetFile(); file != nil && file.Size > maxStreamFileSize {
+		return "", fmt.Errorf("file too big to stream: %d bytes", file.Size)
+	}
+	fileID := info.Message.RemoteFileID()
+	if fileID == "" {
+		return "", errors.New("message has no remote file")
+	}
+	return botAPIFileURL(fileID)
+}
+
+// botAPIFileURL turns a remote file id into a streamable api.telegram.org URL.
+func botAPIFileURL(fileID string) (string, error) {
+	apiURL := "https://api.telegram.org/bot" + config.Token + "/getFile?file_id=" + url.QueryEscape(fileID)
+
+	var resp struct {
+		Ok          bool   `json:"ok"`
+		Description string `json:"description"`
+		Result      struct {
+			FilePath string `json:"file_path"`
+		} `json:"result"`
+	}
+	if _, err := rc.R().SetResult(&resp).Get(apiURL); err != nil {
+		return "", fmt.Errorf("getFile failed: %v", err)
+	}
+	if !resp.Ok || resp.Result.FilePath == "" {
+		return "", fmt.Errorf("getFile error: %s", resp.Description)
+	}
+	return "https://api.telegram.org/file/bot" + config.Token + "/" + resp.Result.FilePath, nil
+}
+
 func (f *FallenApiPlatform) getDownloadURL(ctx context.Context, mediaURL string) (string, error) {
 	apiURL := fmt.Sprintf(
 		"%s/api/track?api_key=%s&url=%s",

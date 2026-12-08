@@ -14,6 +14,10 @@ type Context struct {
 	app     *tg.Client
 	me      *tg.UserObj
 
+	// connectMu serializes call connection setup so two concurrent Play
+	// requests cannot race into CreateCall for the same chat.
+	connectMu sync.Mutex
+
 	mutedByAdminMutex sync.RWMutex
 	mutedByAdmin      []int64
 

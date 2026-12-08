@@ -426,6 +426,11 @@ func WithBlacklistMessage(
 			return nil
 		}
 
+		if !isSubscribed(c, userID) {
+			sendForceSubPrompt(c, m)
+			return nil
+		}
+
 		if blocked, _ := database.IsBlacklistedUser(userID); blocked {
 			if isChannel(c, m) {
 				if owner, err := utils.GetChatOwner(c, chatID); err == nil && owner == userID {

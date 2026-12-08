@@ -39,7 +39,7 @@ const (
 	seekEndThreshold = 10
 	seekSafetyMargin = 5
 
-	audioSampleRate = 96000
+	audioSampleRate = 48000
 	audioChannels   = 2
 
 	defaultVideoWidth  = 1280

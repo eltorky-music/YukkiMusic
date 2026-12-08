@@ -447,7 +447,23 @@ play_single_track_too_long: |
   {emoji:⚠️} لا يمكن تشغيل أغاني أطول من {limit_mins} دقيقة.
   تم تخطي <i>{title}</i>.
 
+tag_only_groups: "{emoji:⚠️} الأمر ده بيشتغل جوه الجروبات بس."
+whisper_usage: "{emoji:ℹ️} طريقة الهمسة:\n- رد على رسالة الشخص واكتب: همسة + الكلام\n- أو اكتب: همسة @الشخص الكلام"
+whisper_self: "{emoji:😄} مينفعش تهمس لنفسك."
+whisper_empty: "{emoji:✍️} اكتب الكلام اللي عايز تهمسه بعد الأمر."
+whisper_post: "{emoji:📩} <b>همسة سرية</b>\n<b>من:</b> {sender}\n<b>إلى:</b> {target}\n\nبس {target} اللي يقدر يقراها."
+whisper_button: "{emoji:👀} اقرأ الهمسة"
+whisper_not_for_you: "{emoji:🤫} الهمسة دي مش ليك."
+whisper_expired: "{emoji:⌛} الهمسة دي مش موجودة (البوت اترستارت)."
+tag_busy: "{emoji:⏳} فيه تاك شغال بالفعل في الجروب ده، استنى لما يخلص."
+tag_no_members: "{emoji:😅} مقدرتش أجيب قائمة الأعضاء."
+tag_default_text: "{emoji:📢} نداء للجميع"
+forcesub_prompt: "{emoji:🔒} لازم تشترك في القناة الأول.\nاشترك وبعدين ابعت الأمر تاني {emoji:👇}"
+forcesub_button: "{emoji:📢} اشترك في القناة"
+dev_reply: "{emoji:👑} المطور: {mention}\nصاحب البوت وكلمة السر في كل حاجة. محتاج حاجة؟ كلمه مباشرة."
 play_download_failed: "{emoji:❌} فشل التنزيل. حاول مرة أخرى."
+play_long_track_notice: "{emoji:⏳} مقطع طويل ({duration}) - هياخد وقت في التحميل قبل ما يبدأ."
+song_too_big: "{emoji:⚠️} المقطع أكبر من 50 ميجا والبوت لا يستطيع إرسال ملفات بهذا الحجم في تيليجرام.\n\n<i>جرّب مقطعًا أقصر.</i>"
 
 play_added_to_queue_single: |
   <b>{emoji:🎵} تمت الإضافة لقائمة الانتظار:</b> #{index}

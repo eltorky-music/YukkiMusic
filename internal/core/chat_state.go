@@ -220,6 +220,16 @@ func (s *ChatState) Refresh() (Status, error) {
 
 	if presence != PresenceBanned {
 		active, err := voiceActive(ass, s.ChatID)
+		if err != nil && presence == PresenceJoined {
+			// The assistant is a member but its client cannot resolve the
+			// chat (cold peer cache): force a rejoin through an invite link,
+			// which repopulates the peer cache, then look the chat up again.
+			if jerr := s.joinWith(ass); jerr != nil {
+				utils.Log.Warnf("chat_state: rejoin to refresh peers failed for %d: %v", s.ChatID, jerr)
+			} else {
+				active, err = voiceActive(ass, s.ChatID)
+			}
+		}
 		switch {
 		case err != nil:
 			utils.Log.Warnf("chat_state: voice chat lookup failed for %d: %v", s.ChatID, err)
@@ -479,6 +489,24 @@ func voiceActive(ass *Assistant, chatID int64) (bool, error) {
 	}
 
 	peer, err := ass.Client.ResolvePeer(chatID)
+	if err != nil {
+		// Cold peer cache after a restart: refresh from the dialog list
+		// and retry once before reporting failure.
+		scanned, found := 0, false
+		iterErr := ass.Client.IterDialogs(func(d *telegram.TLDialog) error {
+			scanned++
+			if d.GetChannelID() == chatID {
+				found = true
+				return telegram.ErrStopIteration
+			}
+			return nil
+		}, &telegram.DialogOptions{Limit: 300})
+		utils.Log.Warnf("chat_state: cache refresh for %d: scanned=%d found=%v iterErr=%v", chatID, scanned, found, iterErr)
+		peer, err = ass.Client.ResolvePeer(chatID)
+		if err != nil {
+			utils.Log.Warnf("chat_state: resolve retry still failing for %d: %v", chatID, err)
+		}
+	}
 	if err != nil {
 		return false, fmt.Errorf("resolve peer: %w", err)
 	}

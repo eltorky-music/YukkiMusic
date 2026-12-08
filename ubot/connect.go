@@ -2,6 +2,7 @@ package ubot
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	tg "github.com/xAmarnath/gogram/telegram"
@@ -14,6 +15,9 @@ func (ctx *Context) connectCall(
 	mediaDescription ntgcalls.MediaDescription,
 	jsonParams string,
 ) error {
+	ctx.connectMu.Lock()
+	defer ctx.connectMu.Unlock()
+
 	ctx.waitConnectMutex.Lock()
 	waitChan := make(chan error)
 	ctx.waitConnect[chatID] = waitChan
@@ -189,6 +193,12 @@ func (ctx *Context) connectCall(
 		// Group call handling
 		var err error
 		jsonParams, err = ctx.binding.CreateCall(chatID)
+		if err != nil && strings.Contains(err.Error(), "initialized more than once") {
+			// A previous connection attempt left a zombie: drop it and retry once.
+			ctx.binding.Stop(chatID)
+			time.Sleep(500 * time.Millisecond)
+			jsonParams, err = ctx.binding.CreateCall(chatID)
+		}
 		if err != nil {
 			ctx.binding.Stop(chatID)
 			return err

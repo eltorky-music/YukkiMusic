@@ -459,7 +459,23 @@ play_single_track_too_long: |
   {emoji:⚠️} Songs longer than {limit_mins} minutes cannot be played.
   <i>{title}</i> was skipped.
 
+tag_only_groups: "{emoji:⚠️} This command works in groups only."
+whisper_usage: "{emoji:ℹ️} How to whisper:\n- Reply to the person's message with: همسة + text\n- Or write: همسة @user text"
+whisper_self: "{emoji:😄} You can't whisper to yourself."
+whisper_empty: "{emoji:✍️} Write the text you want to whisper after the command."
+whisper_post: "{emoji:📩} <b>Secret whisper</b>\n<b>From:</b> {sender}\n<b>To:</b> {target}\n\nOnly {target} can read it."
+whisper_button: "{emoji:👀} Read the whisper"
+whisper_not_for_you: "{emoji:🤫} This whisper is not for you."
+whisper_expired: "{emoji:⌛} This whisper no longer exists (bot restarted)."
+tag_busy: "{emoji:⏳} A tag-all is already running in this chat, wait for it to finish."
+tag_no_members: "{emoji:😅} Couldn't fetch the member list."
+tag_default_text: "{emoji:📢} Attention everyone"
+forcesub_prompt: "{emoji:🔒} You must join the channel first.\nJoin, then send the command again {emoji:👇}"
+forcesub_button: "{emoji:📢} Join the channel"
+dev_reply: "{emoji:👑} Developer: {mention}\nThe bot's owner. Need anything? Message him directly."
 play_download_failed: "{emoji:❌} Download failed. Please try again."
+play_long_track_notice: "{emoji:⏳} Long track ({duration}) - it will take a while to download before it starts."
+song_too_big: "{emoji:⚠️} The track is larger than 50 MB and bots cannot send files that big on Telegram.\n\n<i>Try a shorter track.</i>"
 
 play_added_to_queue_single: |
   <b>{emoji:🎵} Added to Queue:</b> #{index}

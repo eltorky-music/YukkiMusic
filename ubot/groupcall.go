@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	tg "github.com/xAmarnath/gogram/telegram"
+
+	"yukkimusic/internal/utils"
 )
 
 func (ctx *Context) GetInputGroupCall(chatID int64) (tg.InputGroupCall, error) {
@@ -19,6 +21,25 @@ func (ctx *Context) GetInputGroupCall(chatID int64) (tg.InputGroupCall, error) {
 	}
 
 	peer, err := ctx.app.ResolvePeer(chatID)
+	if err != nil {
+		// The assistant may have joined the chat while its peer cache was
+		// cold (e.g. right after a restart): refresh the cache from the
+		// dialog list and retry once before giving up.
+		scanned, found := 0, false
+		iterErr := ctx.app.IterDialogs(func(d *tg.TLDialog) error {
+			scanned++
+			if d.GetChannelID() == chatID {
+				found = true
+				return tg.ErrStopIteration
+			}
+			return nil
+		}, &tg.DialogOptions{Limit: 300})
+		utils.Log.Warnf("ubot: peer cache refresh for %d: scanned=%d found=%v iterErr=%v", chatID, scanned, found, iterErr)
+		peer, err = ctx.app.ResolvePeer(chatID)
+		if err != nil {
+			utils.Log.Warnf("ubot: resolve retry still failing for %d: %v", chatID, err)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
