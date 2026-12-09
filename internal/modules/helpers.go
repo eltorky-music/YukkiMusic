@@ -426,7 +426,10 @@ func WithBlacklistMessage(
 			return nil
 		}
 
-		if !isSubscribed(c, userID) {
+		// Anonymous group admins post as the group itself (sender == chat);
+		// only admins can do that. A linked channel posting in the group has a
+		// different id and stays gated.
+		if userID != chatID && !isSubscribed(c, userID) {
 			sendForceSubPrompt(c, m)
 			return nil
 		}

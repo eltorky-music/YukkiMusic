@@ -428,11 +428,6 @@ func isSubscribed(c *td.Client, userID int64) bool {
 	if userID == config.OwnerID {
 		return true
 	}
-	// Negative sender ids are groups/channels: anonymous group admins post as
-	// the group itself, and only admins can do that - let them through.
-	if userID < 0 {
-		return true
-	}
 	if v, ok := forceSubCache.Load(userID); ok {
 		if e := v.(forceSubEntry); time.Now().Before(e.expires) {
 			return e.ok
